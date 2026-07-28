@@ -1,0 +1,12 @@
+{
+  "servers": [
+    {
+      "host": "mock-nntp",
+      "port": 119,
+      "tls": false,
+      "username": "bench",
+      "password": "bench",
+      "connections": __CONNECTIONS__
+    }
+  ]
+}

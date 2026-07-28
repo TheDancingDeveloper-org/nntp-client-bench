@@ -1,0 +1,23 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Python controller
+        run: |
+          python3 -m py_compile run.py
+          python3 -m unittest discover -s tests -v
+      - name: Validate shell launcher
+        run: bash -n run.sh
+      - name: Render Compose configuration
+        run: docker compose config --profiles >/dev/null
+      - name: Validate mock NNTP server
+        run: |
+          cargo fmt --manifest-path mock-nntp/Cargo.toml --check
+          cargo check --manifest-path mock-nntp/Cargo.toml

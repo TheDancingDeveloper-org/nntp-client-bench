@@ -1,0 +1,32 @@
+[general]
+listen_addr = "0.0.0.0"
+port = 9090
+incomplete_dir = "/downloads/incomplete"
+complete_dir = "/downloads/complete"
+data_dir = "/data"
+speed_limit_bps = 0
+cache_size = 1073741824
+log_level = "info"
+max_active_downloads = __RUSTNZB_MAX_ACTIVE_DOWNLOADS__
+direct_unpack = __RUSTNZB_DIRECT_UNPACK__
+max_nested_archive_depth = 5
+
+[[servers]]
+id = "benchmark-mock"
+name = "Benchmark synthetic NNTP"
+host = "mock-nntp"
+port = 119
+ssl = false
+ssl_verify = false
+username = "bench"
+password = "bench"
+connections = __CONNECTIONS__
+priority = 0
+enabled = true
+retention = 99999
+pipelining = 1
+optional = false
+
+[[categories]]
+name = "Default"
+post_processing = __RUSTNZB_PP__

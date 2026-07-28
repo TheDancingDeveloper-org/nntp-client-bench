@@ -1,0 +1,10 @@
+[package]
+name = "mock-nntp"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Deterministic synthetic NNTP server for nntp-client-bench"
+
+[dependencies]
+crc32fast = "1.5"
+tokio = { version = "1.48", features = ["full"] }

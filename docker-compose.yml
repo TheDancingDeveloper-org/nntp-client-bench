@@ -1,0 +1,99 @@
+# nntp-client-bench's generic, disposable test fixture.
+#
+# Each target is reached through a loopback-only port. The controller process
+# runs on the host and records target metrics using public client APIs and
+# Docker's read-only stats command. No target is privileged and no credentials
+# from a real news provider are used.
+services:
+  mock-nntp:
+    build: ./mock-nntp
+    command: ["119"]
+    networks: [benchmark]
+    volumes:
+      - ./fixtures:/fixtures:ro
+
+  fixture-builder:
+    build: ./fixture-builder
+    environment:
+      FIXTURE_RAR_CMD: ${FIXTURE_RAR_CMD:-}
+    volumes:
+      - ./fixtures:/fixtures
+    profiles: [tools]
+
+  # Lets the host-side controller access client APIs when Docker runs on a
+  # different network namespace (for example from a dev container).
+  api-proxy:
+    image: curlimages/curl:8.12.1
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["trap : TERM INT; sleep infinity & wait"]
+    networks: [benchmark]
+
+  rustnzb:
+    image: ${RUSTNZB_IMAGE:-dancingdeveloper/rustnzb:latest}
+    ports: ["127.0.0.1:19090:9090"]
+    volumes:
+      - ./state/rustnzb:/config
+      - ./state/rustnzb/data:/data
+      - ./state/rustnzb/downloads:/downloads
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      RUST_LOG: ${RUST_LOG:-info}
+    mem_limit: ${CLIENT_MEMORY_LIMIT:-0}
+    networks: [benchmark]
+    depends_on: [mock-nntp]
+    profiles: [rustnzb]
+
+  sabnzbd:
+    image: ${SABNZBD_IMAGE:-lscr.io/linuxserver/sabnzbd:5.0.4}
+    ports: ["127.0.0.1:18080:8080"]
+    volumes:
+      - ./state/sabnzbd:/config
+      - ./state/sabnzbd/downloads:/downloads
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: UTC
+    mem_limit: ${CLIENT_MEMORY_LIMIT:-0}
+    networks: [benchmark]
+    depends_on: [mock-nntp]
+    profiles: [sabnzbd]
+
+  nzbget:
+    image: ${NZBGET_IMAGE:-nzbgetcom/nzbget:v26.2}
+    ports: ["127.0.0.1:16789:6789"]
+    volumes:
+      - ./state/nzbget:/config
+      - ./state/nzbget/downloads:/downloads
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: UTC
+      NZBGET_USER: nzbget
+      NZBGET_PASS: benchmark-password
+    mem_limit: ${CLIENT_MEMORY_LIMIT:-0}
+    networks: [benchmark]
+    depends_on: [mock-nntp]
+    profiles: [nzbget]
+
+  nzbfast:
+    image: ${NZBFAST_IMAGE:-nzbfast/nzbfast:1.0.9}
+    ports: ["127.0.0.1:16790:6789"]
+    volumes:
+      - ./state/nzbfast:/config
+      - ./state/nzbfast/downloads:/downloads
+      - ./state/nzbfast/watch:/watch
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: UTC
+      # Safe only for this disposable fixture: the API port is loopback-only.
+      NZBFAST_OPEN: "1"
+    mem_limit: ${CLIENT_MEMORY_LIMIT:-0}
+    networks: [benchmark]
+    depends_on: [mock-nntp]
+    profiles: [nzbfast]
+
+networks:
+  benchmark:
+    driver: bridge
