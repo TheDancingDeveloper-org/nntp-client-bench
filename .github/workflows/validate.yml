@@ -6,9 +6,20 @@ on:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    # `docker` and `publish` are required because the Compose render step needs
+    # a Docker daemon, and only the Docker-in-Docker-backed publication workers
+    # advertise those labels.
+    runs-on: [self-hosted, node-b, linux, x64, docker, publish]
     steps:
       - uses: actions/checkout@v4
+      # GitHub-hosted images ship a Rust toolchain; the self-hosted runner
+      # image does not, so the toolchain has to be installed explicitly. There
+      # is no rust-toolchain.toml in this repository, so this pins the version
+      # rather than tracking whatever `stable` happens to be.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.88"
+          components: rustfmt
       - name: Validate Python controller
         run: |
           python3 -m py_compile run.py
